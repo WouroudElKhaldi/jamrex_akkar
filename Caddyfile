@@ -1,9 +1,9 @@
 # Automatic HTTPS (Let's Encrypt). Point the domain's A record to the droplet IP first.
-jamrexminiyeh.com, www.jamrexminiyeh.com {
+jamrex-miniyeh.com, www.jamrex-miniyeh.com {
 	encode zstd gzip
 
-	@www host www.jamrexminiyeh.com
-	redir @www https://jamrexminiyeh.com{uri} permanent
+	@www host www.jamrex-miniyeh.com
+	redir @www https://jamrex-miniyeh.com{uri} permanent
 
 	# uploaded photos that already exist on disk are served by Caddy itself (fast, zero Node CPU);
 	# anything else (including the first request for a small thumbnail) goes to the app

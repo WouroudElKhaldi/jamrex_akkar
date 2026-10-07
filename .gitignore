@@ -22,3 +22,12 @@ prod.log
 prod.err
 
 .support-credentials.txt
+
+# database dump + photos archive for moving to the server
+deploy-bundle/
+
+# personal server/command notes (local only)
+SERVER-COMMANDS.md
+
+# editor/session-specific launch config (points to local temp paths)
+.claude/

@@ -8,6 +8,7 @@ import { ALL_FIELDS } from "@/lib/content-registry";
 import { change } from "@/lib/audit";
 import { num, slugify } from "@/lib/utils";
 import { safeImagePath, safeLink, safeMapEmbed } from "@/lib/safe-url";
+import { resendEmailStatus } from "@/lib/notify";
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const b = (fd: FormData, k: string) => fd.get(k) === "1";
@@ -209,6 +210,26 @@ export async function deleteMedia(fd: FormData) {
     await audit(user, "media.delete.blocked", "media", id, { name: m.name, usedBy: inUse }, `${user.name} tried to delete image "${m.name}" but it is used by ${inUse} product photo(s)`, { level: "warn" });
   }
   done();
+}
+
+// ───────── sent e-mails ─────────
+// statuses after which Resend reports nothing new worth waiting for
+const FINAL_EMAIL_STATUS = ["failed", "bounced", "complained", "clicked"];
+
+/** Asks Resend for the latest status of recent e-mails. Resend allows ~2 requests/second, so at most 20, one by one. */
+export async function refreshEmailStatuses() {
+  await requireStaff("messages.view");
+  const rows = await db.emailLog.findMany({
+    where: { provider: "resend", providerId: { not: null }, status: { notIn: FINAL_EMAIL_STATUS }, createdAt: { gte: new Date(Date.now() - 7 * 86_400_000) } },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+  });
+  for (const r of rows) {
+    const status = await resendEmailStatus(r.providerId!).catch(() => null);
+    if (status && status !== r.status) await db.emailLog.update({ where: { id: r.id }, data: { status } });
+    await new Promise((ok) => setTimeout(ok, 550));
+  }
+  revalidatePath("/adm", "layout");
 }
 
 // ───────── contact messages ─────────

@@ -24,7 +24,7 @@ async function sendLink(customerId: string, email: string, type: "VERIFY" | "RES
   const ar = locale === "ar";
   const subject = ar ? "جامركس المنية: عيّن كلمة المرور" : "Jamrex Miniyeh: set your password";
   const text = ar ? `اضغط على الرابط لتعيين كلمة المرور (صالح 24 ساعة):\n${url}` : `Click the link to set your password (valid for 24 hours):\n${url}`;
-  await sendAccountEmail(email, subject, text).catch((e) => console.error("email failed", e));
+  await sendAccountEmail(email, subject, text, undefined, { kind: "password" }).catch((e) => console.error("email failed", e));
 }
 
 const registerSchema = z.object({
@@ -45,6 +45,8 @@ async function sendVerifyEmail(customerId: string, email: string, locale: Locale
     email,
     ar ? "جامركس المنية: أكّد بريدك الإلكتروني" : "Jamrex Miniyeh: confirm your email",
     ar ? `مرحبًا! اضغط للتأكيد وعرض طلباتك السابقة:\n${url}` : `Welcome! Confirm your email to see your earlier orders:\n${url}`,
+    undefined,
+    { kind: "verify" },
   ).catch((e) => console.error("email failed", e));
 }
 

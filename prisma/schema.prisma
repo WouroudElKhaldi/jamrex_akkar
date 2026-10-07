@@ -405,6 +405,22 @@ model MediaAsset {
   createdAt DateTime @default(now())
 }
 
+// Every e-mail the site tries to send (Resend / SMTP), for the dashboard's "Sent emails" tab.
+model EmailLog {
+  id         String   @id @default(cuid())
+  to         String
+  subject    String
+  kind       String   // verify | password | order.shop | order.customer | other
+  provider   String   // resend | smtp
+  providerId String?  // Resend's e-mail id, used to look up delivery status
+  ok         Boolean
+  status     String   @default("sent") // sent | failed, then Resend's last event: delivered, bounced, complained, opened…
+  error      String?
+  orderId    String?
+  createdAt  DateTime @default(now())
+  @@index([createdAt])
+}
+
 model ContactMessage {
   id        String   @id @default(cuid())
   name      String

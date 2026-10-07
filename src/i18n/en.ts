@@ -72,7 +72,7 @@ const en = {
     // ───── dashboard ─────
     dashboard: "Dashboard", orders: "Orders", products: "Products", categories: "Categories", inventory: "Inventory", customers: "Customers", delivery: "Delivery zones",
     content: "Website content", pages: "Pages", banners: "Banners", testimonials: "Testimonials", media: "Media library", staff: "Staff & permissions", settings: "Settings",
-    audit: "Audit log", messages: "Messages", logout: "Log out", viewSite: "View website", language: "العربية", theme: "Theme",
+    audit: "Audit log", messages: "Inbox & emails", logout: "Log out", viewSite: "View website", language: "العربية", theme: "Theme",
     login: "Staff login", email: "Email", password: "Password", signIn: "Sign in", badLogin: "Wrong email or password.", locked: "Too many attempts. Try again in a few minutes.",
     forbidden: "You do not have permission to do this.", forbiddenTitle: "No access", welcome: "Welcome, {name}",
     todayOrders: "Orders today", todayRevenue: "Revenue today", pendingOrders: "Waiting for action", lowStock: "Low stock", recentOrders: "Recent orders", noData: "Nothing here yet.",
@@ -122,6 +122,7 @@ const en = {
     offerTurnOn: "Turn on", offerTurnOff: "Turn off", passwordMismatch: "Passwords do not match.", tokenInvalid: "This link is invalid or has expired.", forgotTitle: "Reset your password",
     // messages
     markRead: "Mark as read", unread: "Unread",
+    msgTabInbox: "Contact messages", msgTabEmails: "Sent emails", emailTo: "To", emailSubject: "Subject", emailType: "Type", emailStatus: "Status", emailRefresh: "Refresh delivery status", emailRefreshHelp: "Asks Resend what happened to the latest emails (delivered, bounced, opened…).", emailNone: "No emails sent yet.", emailNotSetUp: "E-mail sending is not set up (no RESEND_API_KEY).", emailKind_verify: "Confirm email", emailKind_password: "Set / reset password", emailKind_order_shop: "New order (shop)", emailKind_order_customer: "Order confirmation", emailKind_other: "Other", emailSentToday: "Sent today", emailSentMonth: "This month",
     // audit
     who: "Who", what: "What", when: "When",
   },

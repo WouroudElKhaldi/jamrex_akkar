@@ -118,7 +118,12 @@ body {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
-html[dir="rtl"] .marquee-track { animation-direction: reverse; }
+/* RTL: the track hangs off the left edge, so it starts in place and slides right (a reversed LTR loop would start fully off-screen on phones) */
+@keyframes marquee-rtl {
+  from { transform: translateX(0); }
+  to { transform: translateX(50%); }
+}
+html[dir="rtl"] .marquee-track { animation-name: marquee-rtl; }
 .marquee-track { animation: marquee 60s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -175,7 +180,7 @@ html[dir="rtl"] .marquee-track { animation-direction: reverse; }
 
 .marquee-slow { animation: marquee 140s linear infinite; }
 .marquee-slow:hover { animation-play-state: paused; }
-html[dir="rtl"] .marquee-slow { animation-direction: reverse; }
+html[dir="rtl"] .marquee-slow { animation-name: marquee-rtl; }
 
 /* respect "reduce motion": no ambient loops, near-instant transitions */
 @media (prefers-reduced-motion: reduce) {

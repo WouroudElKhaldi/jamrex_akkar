@@ -4,7 +4,12 @@ import { db } from "@/lib/db";
 import { SimpleMarkdown } from "@/lib/markdown";
 import { isLocale, pick } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
+// Cached for every visitor and rebuilt when stock/products/content change (refreshStorefront / dashboard saves); the timer is only a safety net.
+export const revalidate = 300;
+// empty list = no pages built at deploy time (no database then); each one is built on its first visit and then cached
+export async function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }): Promise<Metadata> {
   const { locale, slug } = await params;

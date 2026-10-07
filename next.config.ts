@@ -7,6 +7,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["sharp", "bcryptjs", "web-push", "nodemailer"],
   experimental: {
+    // cached shop pages are kept in the visitor's browser at most 30 s, so stock shown after in-app navigation is never older
+    staleTimes: { dynamic: 0, static: 30 },
     serverActions: {
       bodySizeLimit: "12mb",
       // Server Actions only accept requests whose Origin matches the site (CSRF protection); add the real domain here in production

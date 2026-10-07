@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { bootScript } from "@/lib/boot-script";
 
 // Node.js runtime so ADMIN_PATH is read at runtime (not baked in at build time).
 export const config = {
@@ -9,12 +11,16 @@ export const config = {
 const LOCALES = ["en", "ar"];
 const isProd = process.env.NODE_ENV === "production";
 
-// ───────── Content-Security-Policy (per-request nonce) ─────────
-// Only scripts that carry this request's nonce may run, so an injected <script> or inline handler is dead on arrival.
-function csp(nonce: string) {
+// ───────── Content-Security-Policy ─────────
+// Staff dashboard (always rendered per request): only scripts carrying this request's nonce, or the boot script by hash, may run.
+// Storefront pages are cached and shared by every visitor, so they cannot carry a per-request nonce; they allow the
+// site's own inline bootstrap scripts instead (everything they render is escaped by React; no third-party scripts).
+const bootHash = createHash("sha256").update(bootScript).digest("base64");
+function csp(nonce: string | null) {
+  const scripts = nonce ? `'self' 'nonce-${nonce}' 'strict-dynamic' 'sha256-${bootHash}'` : "'self' 'unsafe-inline'";
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isProd ? "" : " 'unsafe-eval'"}`,
+    `script-src ${scripts}${isProd ? "" : " 'unsafe-eval'"}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
@@ -71,14 +77,13 @@ export function middleware(req: NextRequest) {
     return new NextResponse("Too many requests. Please slow down.", { status: 429, headers: { "Retry-After": "60", "Cache-Control": "no-store" } });
   }
 
-  const nonce = nonceValue();
-  const policy = csp(nonce);
   const baseHeaders = new Headers(req.headers);
-  baseHeaders.set("x-nonce", nonce);
-  baseHeaders.set("Content-Security-Policy", policy); // Next.js reads the nonce from here and stamps its own scripts
+  const policy = csp(null);
 
   // 1) Secret dashboard URL -> internal /adm routes
   if (admin && (pathname === `/${admin}` || pathname.startsWith(`/${admin}/`))) {
+    const policy = csp(nonceValue());
+    baseHeaders.set("Content-Security-Policy", policy); // Next.js reads the nonce from here and stamps its own scripts
     const url = req.nextUrl.clone();
     url.pathname = "/adm" + pathname.slice(admin.length + 1);
     baseHeaders.set("x-locale", req.cookies.get("admin_lang")?.value === "ar" ? "ar" : "en");

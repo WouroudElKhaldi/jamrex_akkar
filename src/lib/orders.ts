@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { bustMemo } from "@/lib/memo";
+import { refreshStorefront } from "@/lib/storefront-cache";
 import { randomToken } from "@/lib/auth";
 import { bestOffer, loadActiveOffers } from "@/lib/offers";
 import { isValidPhone, normalizeEmail, normalizePhone, num } from "@/lib/utils";
@@ -124,7 +124,7 @@ export async function createOrder(input: OrderInput, sessionCustomerId?: string 
       },
     });
   });
-  bustMemo(); // stock changed: shop pages must not show old numbers
+  refreshStorefront(); // stock changed: cached shop pages must not show old numbers
   return order;
 }
 
@@ -137,5 +137,5 @@ export async function restockOrder(orderId: string, reason: string, userName?: s
       db.stockLog.create({ data: { variantId: i.variantId!, delta: i.qty, reason, userName } }),
     ]),
   );
-  bustMemo();
+  refreshStorefront();
 }

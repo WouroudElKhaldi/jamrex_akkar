@@ -11,6 +11,7 @@ import { getCategories, listProducts } from "@/lib/catalog";
 import { getT } from "@/i18n";
 import { imageUrl, isLocale, num, pick, alternatesFor, siteUrl } from "@/lib/utils";
 import { safeLink, safeMapEmbed } from "@/lib/safe-url";
+import { localBusinessLd, organizationLd, websiteLd, jsonLdScript } from "@/lib/seo";
 import { Hero } from "@/components/store/hero";
 import { Section } from "@/components/store/section";
 import { ProductCard } from "@/components/store/product-card";
@@ -21,7 +22,8 @@ import { DragCarousel } from "@/components/fx/drag-carousel";
 import { TiltCard } from "@/components/fx/tilt-card";
 import { Reveal, Stagger, StaggerItem } from "@/components/reveal";
 
-export const dynamic = "force-dynamic";
+// Cached for every visitor and rebuilt when stock/products/content change (refreshStorefront / dashboard saves); the timer is only a safety net.
+export const revalidate = 300;
 
 /** video id from a youtube.com / youtu.be / embed link (or a bare id); "" when it is not one */
 function youtubeId(raw: string): string {
@@ -66,22 +68,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const carousel = (items: typeof fresh.items) => <DragCarousel>{items.map((p) => <ProductCard key={p.id} p={p} />)}</DragCarousel>;
 
   const base = siteUrl();
-  const jsonLd = [
-    {
-      "@context": "https://schema.org",
-      "@type": "Store",
-      name: c.t("brand.name", locale),
-      url: `${base}/${locale}`,
-      image: c.v("brand.logo") ? new URL(imageUrl(c.v("brand.logo")), base).toString() : undefined,
-      telephone: c.v("contact.phone"),
-      email: c.v("contact.email"),
-      address: { "@type": "PostalAddress", streetAddress: c.t("contact.address", locale), addressCountry: "LB" },
-      openingHours: "Mo-Su 09:00-21:00",
-      hasMap: c.v("contact.mapUrl") || undefined,
-      priceRange: "$",
-    },
-    { "@context": "https://schema.org", "@type": "WebSite", name: c.t("brand.name", locale), url: base, potentialAction: { "@type": "SearchAction", target: `${base}/${locale}/shop?q={q}`, "query-input": "required name=q" } },
-  ];
+  const jsonLd = [localBusinessLd(c, locale), organizationLd(c, locale), websiteLd(c, locale)];
 
   const videoId = c.on("home.show.video") ? youtubeId(c.v("home.video.url")) : "";
   const compare = c.on("home.show.ba")
@@ -94,7 +81,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       {c.on("home.show.hero") && (
         <Hero
           badge={c.t("hero.badge", locale)}

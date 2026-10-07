@@ -8,7 +8,8 @@ import { safeLink, safeMapEmbed } from "@/lib/safe-url";
 import { Card } from "@/components/ui";
 import { ContactForm } from "@/components/store/forms";
 
-export const dynamic = "force-dynamic";
+// Cached for every visitor and rebuilt when stock/products/content change (refreshStorefront / dashboard saves); the timer is only a safety net.
+export const revalidate = 300;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   return { title: "Contact", alternates: alternatesFor(locale, "/contact") };

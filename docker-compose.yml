@@ -3,7 +3,7 @@
 # Tuned for a small server (1 GB RAM is enough): capped database + Node memory, rotated logs.
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:18-alpine
     restart: unless-stopped
     command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=30", "-c", "work_mem=4MB", "-c", "maintenance_work_mem=32MB", "-c", "effective_cache_size=256MB"]
     logging: &logs
@@ -14,7 +14,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       POSTGRES_DB: jamrex_miniyeh
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql # Postgres 18+ keeps its data in a versioned subfolder here
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U jamrex -d jamrex_miniyeh"]
       interval: 10s
@@ -22,6 +22,7 @@ services:
       retries: 10
 
   app:
+    image: jamrex-app:latest # built on your PC and loaded on the server (docker load); `docker compose build` still works too
     build: .
     restart: unless-stopped
     logging: *logs

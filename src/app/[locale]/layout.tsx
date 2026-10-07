@@ -13,16 +13,24 @@ import { memo } from "@/lib/memo";
 import { HtmlDirSync } from "@/components/html-dir-sync";
 import { ScrollProgress } from "@/components/fx/scroll-progress";
 import { CursorGlow } from "@/components/fx/cursor-glow";
-import { isLocale } from "@/lib/utils";
+import { imageUrl, isLocale, siteUrl } from "@/lib/utils";
+
+// en/ar pages are built on their first visit and cached (nothing is pre-built at deploy time, when there is no database)
+export async function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const c = await getSiteContent();
+  // preview image shown when the site is shared on WhatsApp / Facebook / X (absolute URL via metadataBase)
+  const ogImage = imageUrl(c.v("brand.logo") || undefined);
   return {
     title: { default: c.t("seo.title", locale), template: `%s · ${c.t("brand.name", locale)}` },
     description: c.t("seo.description", locale),
-    openGraph: { title: c.t("seo.title", locale), description: c.t("seo.description", locale), locale: locale === "ar" ? "ar_LB" : "en_US", type: "website" },
+    openGraph: { title: c.t("seo.title", locale), description: c.t("seo.description", locale), locale: locale === "ar" ? "ar_LB" : "en_US", type: "website", siteName: c.t("brand.name", locale), url: `${siteUrl()}/${locale}`, images: [ogImage] },
+    twitter: { card: "summary_large_image", title: c.t("seo.title", locale), description: c.t("seo.description", locale), images: [ogImage] },
   };
 }
 

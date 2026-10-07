@@ -43,7 +43,7 @@ export const CONTENT_GROUPS: ContentGroup[] = [
       f("announce.text", "text", "Announcement text", "نص الإعلان", "Delivery across all of Akkar & Miniyeh — only $4", "توصيل إلى كل عكار والمنية — فقط 4$"),
       same("contact.phone", "text", "Phone", "الهاتف", "+96170596772"),
       same("contact.whatsapp", "text", "WhatsApp number (digits only)", "رقم واتساب (أرقام فقط)", "96170596772"),
-      same("contact.email", "text", "Email", "البريد الإلكتروني", "info@jamrexminiyeh.com"),
+      same("contact.email", "text", "Email", "البريد الإلكتروني", "jamrex.allakkar@gmail.com"),
       f("contact.address", "text", "Address", "العنوان", "Miniyeh, Mafraq, Shahrazad Hall", "المنية مفرق صالة شهرزاد"),
       f("contact.hours", "text", "Opening hours", "ساعات العمل", "Every day, 9:00 AM – 9:00 PM", "كل يوم، من 9:00 صباحًا حتى 9:00 مساءً"),
       same("contact.mapUrl", "url", "Google Maps link", "رابط خرائط غوغل", "https://www.google.com/maps?q=34.473053,35.923363"),

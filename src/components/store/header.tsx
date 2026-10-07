@@ -1,8 +1,5 @@
-import Link from "next/link";
-import { User } from "lucide-react";
 import { getSiteContent } from "@/lib/content";
 import { getCategories } from "@/lib/catalog";
-import { getCustomer } from "@/lib/auth";
 import { getT } from "@/i18n";
 import type { Locale } from "@/lib/utils";
 import { Logo } from "./logo";
@@ -12,9 +9,10 @@ import { CartButton } from "./cart-drawer";
 import { CategoryNav } from "./category-nav";
 import { LangSwitch } from "@/components/lang-switch";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { AccountLink } from "./account-link";
 
 export async function Header({ locale }: { locale: Locale }) {
-  const [c, cats, customer] = await Promise.all([getSiteContent(), getCategories(locale), getCustomer()]);
+  const [c, cats] = await Promise.all([getSiteContent(), getCategories(locale)]);
   const t = getT(locale);
   const announce = c.on("announce.enabled") ? c.t("announce.text", locale) : "";
   const nav = cats.filter((x) => x.slug !== "other");
@@ -43,10 +41,7 @@ export async function Header({ locale }: { locale: Locale }) {
           <CategoryNav locale={locale} cats={navCats} labels={navLabels} side />
           <div className="hidden lg:block"><LangSwitch /></div>
           <div className="hidden lg:block"><ThemeToggle /></div>
-          <Link href={`/${locale}/account`} aria-label={t("common.account")} className="inline-flex h-10 items-center gap-2 rounded-xl px-2.5 text-sm font-semibold transition hover:bg-surface-2">
-            <User className="h-5 w-5" />
-            <span className="hidden sm:inline">{customer ? customer.name.split(" ")[0] : t("common.login")}</span>
-          </Link>
+          <AccountLink locale={locale} label={t("common.account")} loginText={t("common.login")} />
           <CartButton />
         </div>
       </div>

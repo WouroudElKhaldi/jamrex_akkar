@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { getCustomer, throttle } from "@/lib/auth";
 import { getSiteContent } from "@/lib/content";
 import { createOrder, OrderError, orderInput, restockOrder, type OrderInput } from "@/lib/orders";
-import { emailCustomerConfirmation, notifyNewOrder } from "@/lib/notify";
+import { emailCustomerConfirmation, notifyContactMessage, notifyNewOrder } from "@/lib/notify";
 import { createWhishPayment, whishConfigured } from "@/lib/whish";
 import { log } from "@/lib/audit";
 import { isLocale, money, normalizePhone, orderCode, parseOrderCode } from "@/lib/utils";
@@ -127,5 +127,6 @@ export async function submitContact(_: unknown, fd: FormData): Promise<{ ok: boo
   if (!p.success) return { ok: false };
   await db.contactMessage.create({ data: { name: p.data.name, phone: p.data.phone, email: p.data.email || "", message: p.data.message } });
   await log({ actor: `Visitor: ${p.data.name}`, action: "contact.message", entity: "message", category: "customer", summary: `New contact message from ${p.data.name} (${p.data.phone})` });
+  await notifyContactMessage({ name: p.data.name, phone: p.data.phone, email: p.data.email || "", message: p.data.message });
   return { ok: true };
 }

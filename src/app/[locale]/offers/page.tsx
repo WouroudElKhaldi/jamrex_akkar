@@ -8,7 +8,8 @@ import { imageUrl, isLocale, pick } from "@/lib/utils";
 import { ProductGrid } from "@/components/store/product-card";
 import { Reveal } from "@/components/reveal";
 
-export const dynamic = "force-dynamic";
+// Cached for every visitor and rebuilt when stock/products/content change (refreshStorefront / dashboard saves); the timer is only a safety net.
+export const revalidate = 300;
 export const metadata: Metadata = { title: "Offers" };
 
 export default async function OffersPage({ params }: { params: Promise<{ locale: string }> }) {

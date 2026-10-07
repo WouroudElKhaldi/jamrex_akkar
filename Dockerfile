@@ -2,7 +2,7 @@
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
-COPY package.json package-lock.json* ./
+COPY package.json package-lock.json* .npmrc ./
 RUN npm ci || npm install
 
 # ---- build ----
@@ -20,11 +20,13 @@ FROM node:22-bookworm-slim AS run
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+# only the CLI tools needed at runtime (prisma for `migrate deploy`, tsx for the seed/import scripts), kept apart from the app's node_modules
+RUN mkdir /tools && cd /tools && npm init -y >/dev/null && npm install --no-audit --no-fund prisma@6.19.3 tsx@4.23.15 && npm cache clean --force
+ENV PATH=/tools/node_modules/.bin:$PATH
 COPY --from=build /app/public ./public
+# standalone output = server.js + only the node_modules the app really uses (incl. @prisma/client, sharp, bcryptjs, web-push for the scripts)
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
-# prisma CLI + schema for `migrate deploy` and the seed/import scripts
-COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/scripts ./scripts
 COPY --from=build /app/package.json ./package.json
@@ -35,4 +37,4 @@ ENV UPLOAD_DIR=/data/uploads
 USER node
 EXPOSE 3000
 # Uses migration files when they exist (created with `npm run db:migrate`), otherwise creates the tables from schema.prisma
-CMD ["sh", "-c", "if [ -d prisma/migrations ]; then npx prisma migrate deploy; else npx prisma db push --skip-generate; fi && node server.js"]
+CMD ["sh", "-c", "if [ -d prisma/migrations ]; then prisma migrate deploy; else prisma db push --skip-generate; fi && node server.js"]

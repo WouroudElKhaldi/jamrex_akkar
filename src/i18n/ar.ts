@@ -73,7 +73,7 @@ const ar: Dict = {
     close: "إغلاق", view: "عرض", copied: "تم النسخ", noResults: "لا توجد نتائج.", recordsCount: "{n} سجل", newRecord: "جديد", details: "التفاصيل", searchHere: "ابحث في الجدول…", ofTotal: "{n} معروض", 
     dashboard: "لوحة التحكم", orders: "الطلبات", products: "المنتجات", categories: "الفئات", inventory: "المخزون", customers: "الزبائن", delivery: "مناطق التوصيل",
     content: "محتوى الموقع", pages: "الصفحات", banners: "البانرات", testimonials: "آراء الزبائن", media: "مكتبة الصور", staff: "الموظفون والصلاحيات", settings: "الإعدادات",
-    audit: "سجل النشاط", messages: "الرسائل", logout: "تسجيل الخروج", viewSite: "عرض الموقع", language: "English", theme: "المظهر",
+    audit: "سجل النشاط", messages: "الرسائل والبريد", logout: "تسجيل الخروج", viewSite: "عرض الموقع", language: "English", theme: "المظهر",
     login: "دخول الموظفين", email: "البريد الإلكتروني", password: "كلمة المرور", signIn: "دخول", badLogin: "البريد أو كلمة المرور غير صحيحة.", locked: "محاولات كثيرة. حاول بعد بضع دقائق.",
     forbidden: "ليس لديك صلاحية للقيام بذلك.", forbiddenTitle: "لا يوجد وصول", welcome: "أهلًا، {name}",
     todayOrders: "طلبات اليوم", todayRevenue: "مبيعات اليوم", pendingOrders: "بانتظار الإجراء", lowStock: "مخزون منخفض", recentOrders: "أحدث الطلبات", noData: "لا يوجد شيء بعد.",
@@ -113,6 +113,7 @@ const ar: Dict = {
     offerSelected: "تم اختيار {n} منتج", offerImage: "صورة العرض (اختياري)", offerShowHome: "إظهار في الصفحة الرئيسية", offerLive: "فعّال", offerScheduled: "مجدول", offerExpired: "منتهي",
     offerTurnOn: "تشغيل", offerTurnOff: "إيقاف", passwordMismatch: "كلمتا المرور غير متطابقتين.", tokenInvalid: "هذا الرابط غير صالح أو منتهي الصلاحية.", forgotTitle: "استعادة كلمة المرور",
     markRead: "تحديد كمقروء", unread: "غير مقروء",
+    msgTabInbox: "رسائل التواصل", msgTabEmails: "الرسائل المرسلة", emailTo: "إلى", emailSubject: "الموضوع", emailType: "النوع", emailStatus: "الحالة", emailRefresh: "تحديث حالة التسليم", emailRefreshHelp: "يسأل Resend عمّا حدث لآخر الرسائل (وصلت، ارتدّت، فُتحت…).", emailNone: "لم تُرسل أي رسالة بعد.", emailNotSetUp: "إرسال البريد غير مفعّل (لا يوجد RESEND_API_KEY).", emailKind_verify: "تأكيد البريد", emailKind_password: "تعيين / استعادة كلمة المرور", emailKind_order_shop: "طلب جديد (للمتجر)", emailKind_order_customer: "تأكيد الطلب", emailKind_other: "أخرى", emailSentToday: "أُرسلت اليوم", emailSentMonth: "هذا الشهر",
     who: "من", what: "ماذا", when: "متى",
   },
 };

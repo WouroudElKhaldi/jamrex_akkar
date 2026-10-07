@@ -100,18 +100,51 @@ export const emailProvider = (): "resend" | "smtp" | null => (process.env.RESEND
  * E-mail to a customer (confirm-your-email, set-password, and - when switched on - order confirmation).
  * Resend: https://resend.com/docs/api-reference/emails/send-email  (from address must be on a domain verified in Resend).
  */
-export async function sendAccountEmail(to: string, subject: string, text: string, html?: string): Promise<boolean> {
-  if (emailProvider() === "resend") {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM || process.env.MAIL_FROM || "Jamrex Miniyeh <onboarding@resend.dev>", to: [to], subject, text, ...(html ? { html } : {}) }),
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
+export type EmailKind = "verify" | "password" | "order.shop" | "order.customer" | "other";
+
+export async function sendAccountEmail(to: string, subject: string, text: string, html?: string, meta: { kind?: EmailKind; orderId?: string } = {}): Promise<boolean> {
+  const provider = emailProvider();
+  if (!provider) return sendEmail(to, subject, text, html); // not configured: only printed in the server log
+  // every attempt is recorded for the dashboard's "Sent emails" tab
+  const record = (ok: boolean, providerId?: string, error?: string) =>
+    db.emailLog
+      .create({ data: { to, subject: subject.slice(0, 300), kind: meta.kind ?? "other", provider, providerId, ok, status: ok ? "sent" : "failed", error: error?.slice(0, 500), orderId: meta.orderId } })
+      .catch((e) => console.error("[email] could not record", e));
+  try {
+    if (provider === "resend") {
+      // the sending address needs no real mailbox, so replies go to the shop's contact e-mail instead
+      const replyTo = (await getSiteContent()).v("contact.email");
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: process.env.EMAIL_FROM || process.env.MAIL_FROM || "Jamrex Miniyeh <onboarding@resend.dev>", to: [to], subject, text, ...(html ? { html } : {}), ...(replyTo ? { reply_to: replyTo } : {}) }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      const { id } = (await res.json().catch(() => ({}))) as { id?: string };
+      await record(true, id);
+      return true;
+    }
+    await sendEmail(to, subject, text, html);
+    await record(true);
     return true;
+  } catch (e) {
+    await record(false, undefined, (e as Error).message);
+    throw e;
   }
-  return sendEmail(to, subject, text, html);
+}
+
+/** Asks Resend what finally happened to an e-mail (delivered, bounced, opened…). https://resend.com/docs/api-reference/emails/retrieve-email */
+export async function resendEmailStatus(providerId: string): Promise<string | null> {
+  if (!process.env.RESEND_API_KEY) return null;
+  const res = await fetch(`https://api.resend.com/emails/${encodeURIComponent(providerId)}`, {
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) return null;
+  const d = (await res.json().catch(() => null)) as { last_event?: string } | null;
+  return d?.last_event ?? null;
 }
 
 let vapidReady = false;
@@ -163,11 +196,19 @@ export async function notifyNewOrder(orderId: string) {
     ),
     (async () => {
       const to = process.env.ORDER_EMAIL_TO || (await getSiteContent()).v("contact.email");
-      if (!process.env.SMTP_HOST || !to) return;
-      await sendEmail(to, `New order ${orderCode(o.number)}`, text, `<pre style="font-family:inherit">${esc(text)}</pre>`);
+      if (!emailProvider() || !to) return;
+      await sendAccountEmail(to, `New order ${orderCode(o.number)}`, text, `<pre style="font-family:inherit">${esc(text)}</pre>`, { kind: "order.shop", orderId: o.id });
       await log(o.id, "email", true);
     })().catch((e) => log(o.id, "email", false, String(e?.message || e))),
   ]);
+}
+
+/** A visitor wrote on the Contact page: tell the staff Telegram group right away (best effort, never blocks the visitor). */
+export async function notifyContactMessage(m: { name: string; phone: string; email: string; message: string }) {
+  const adminPath = process.env.ADMIN_PATH || "";
+  const link = adminPath ? `\n\n${siteUrl()}/${adminPath}/messages` : "";
+  const text = `✉️ New contact message\n\nFrom: ${m.name}\nPhone: ${m.phone}${m.email ? `\nEmail: ${m.email}` : ""}\n\n${m.message}${link}`;
+  await telegram(text).catch((e) => console.error("[telegram] contact alert failed", e));
 }
 
 /** Order confirmation to the customer (email only, best effort). */
@@ -177,7 +218,7 @@ export async function emailCustomerConfirmation(orderId: string) {
   if (!o || !emailProvider() || !(await getSiteContent()).on("email.orderConfirm.enabled")) return;
   const trackUrl = `${siteUrl()}/${o.locale}/order/${orderCode(o.number)}?k=${o.accessKey}`;
   const text = `Thank you for your order ${orderCode(o.number)}!\n\n${o.items.map(itemLine).join("\n")}\n\nTotal: ${money(o.total)}\n\nTrack your order: ${trackUrl}`;
-  await sendAccountEmail(o.email, `Your Jamrex Miniyeh order ${orderCode(o.number)}`, text).catch((e) => console.error("[email] order confirmation failed", e));
+  await sendAccountEmail(o.email, `Your Jamrex Miniyeh order ${orderCode(o.number)}`, text, undefined, { kind: "order.customer", orderId: o.id }).catch((e) => console.error("[email] order confirmation failed", e));
 }
 
 export async function sendTestNotification() {

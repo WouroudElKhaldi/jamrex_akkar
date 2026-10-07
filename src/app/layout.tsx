@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
 import { Plus_Jakarta_Sans, Cairo } from "next/font/google";
+import { bootScript } from "@/lib/boot-script";
 import "./globals.css";
 
 const latin = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-latin", display: "swap" });
@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   title: { default: "Jamrex Miniyeh", template: "%s · Jamrex Miniyeh" },
   description: "Jamrex Miniyeh — cleaning products, car care and cosmetics delivered across Akkar.",
   icons: { icon: "/brand/icon.svg" },
+  // paste the code from Google Search Console into GOOGLE_SITE_VERIFICATION in .env (HTML-tag method)
+  verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
 };
 
 export const viewport: Viewport = {
@@ -22,17 +24,13 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
-
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const h = await headers();
-  const locale = h.get("x-locale") === "ar" ? "ar" : "en";
-  const nonce = h.get("x-nonce") ?? undefined; // per-request CSP nonce set by middleware
+// No headers()/cookies() here: that would force every page to render per request and defeat the page cache.
+// lang/dir/theme are set before first paint by bootScript (and kept in sync by <HtmlDirSync />).
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={`${latin.variable} ${arabic.variable}`} suppressHydrationWarning>
+    <html lang="en" dir="ltr" className={`${latin.variable} ${arabic.variable}`} suppressHydrationWarning>
       <head>
-        {/* Browsers blank the nonce attribute after load, so React would report a false hydration mismatch here */}
-        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>
       <body className="min-h-dvh antialiased" suppressHydrationWarning>{children}</body>
     </html>
