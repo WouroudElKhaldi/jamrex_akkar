@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { reconcileOrderPayment, whishConfigured } from "@/lib/whish";
+import { reconcileOrderPayment, releaseAbandonedOrders, whishConfigured } from "@/lib/whish";
 
 export const dynamic = "force-dynamic";
 
@@ -20,17 +20,20 @@ export async function GET(req: Request) {
     db.authToken.deleteMany({ where: { expiresAt: { lt: new Date(Date.now() - 2 * day) } } }),
   ]).catch(() => [{ count: 0 }, { count: 0 }, { count: 0 }]);
   const cleaned = { logs: logs.count, notifications: notifs.count, tokens: tokens.count };
-  if (!whishConfigured()) return NextResponse.json({ skipped: true, cleaned });
+  if (!whishConfigured()) return NextResponse.json({ skipped: true, cleaned, released: await releaseAbandonedOrders() });
 
   const pending = await db.order.findMany({
-    where: { paymentMethod: "WHISH", paymentStatus: "PENDING", createdAt: { gt: new Date(Date.now() - 1000 * 60 * 60 * 48) } },
+    where: { paymentMethod: "WHISH", paymentStatus: "PENDING", createdAt: { gt: new Date(Date.now() - 7 * day) } },
     select: { id: true },
-    take: 100,
+    orderBy: { createdAt: "desc" },
+    take: 200,
   });
   let checked = 0;
   for (const o of pending) {
     await reconcileOrderPayment(o.id).catch(() => {});
     checked++;
   }
-  return NextResponse.json({ checked });
+  // after asking Whish, so an order paid in the last minutes is never released
+  const released = await releaseAbandonedOrders();
+  return NextResponse.json({ checked, released });
 }

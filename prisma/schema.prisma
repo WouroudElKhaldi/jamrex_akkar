@@ -281,6 +281,8 @@ model Order {
   id            String   @id @default(cuid())
   number        Int      @unique @default(autoincrement())
   accessKey     String   @unique
+  // made by the checkout page: the same checkout sent twice gives one order
+  clientRef     String?  @unique
   status        String   @default("NEW") // NEW CONFIRMED PREPARING OUT_FOR_DELIVERY DELIVERED CANCELLED
   paymentMethod String   // COD | WHISH
   paymentStatus String   @default("UNPAID") // UNPAID PENDING PAID FAILED REFUNDED

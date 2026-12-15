@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Banknote, CreditCard } from "lucide-react";
@@ -53,12 +53,13 @@ export function CheckoutForm({
     return Object.keys(e).length === 0;
   }
 
+  const sent = useRef<{ content: string; ref: string } | null>(null);
   function submit(ev: React.FormEvent) {
     ev.preventDefault();
     setFormError("");
     if (!validate() || lines.length === 0) return;
     start(async () => {
-      const res = await placeOrder({
+      const order = {
         items: lines.map((l) => ({ variantId: l.variantId, qty: l.qty })),
         name: v.name,
         email: v.email,
@@ -68,8 +69,13 @@ export function CheckoutForm({
         notes: v.notes,
         paymentMethod: method,
         locale,
-      });
+      };
+      // The same order sent again (double tap, lost connection) keeps its reference; a changed or refused one gets a new one.
+      const content = JSON.stringify(order);
+      if (sent.current?.content !== content) sent.current = { content, ref: crypto.randomUUID() };
+      const res = await placeOrder({ ...order, clientRef: sent.current.ref });
       if (!res.ok) {
+        sent.current = null;
         setFormError(res.error === "stock" ? t("checkout.stockError") + (res.detail ? ` (${res.detail})` : "") : res.error === "phone" ? t("checkout.invalidPhone") : t("common.error"));
         return;
       }

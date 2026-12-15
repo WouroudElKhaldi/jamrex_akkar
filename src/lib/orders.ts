@@ -1,4 +1,5 @@
 import "server-only";
+import { type Order, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { refreshStorefront } from "@/lib/storefront-cache";
@@ -16,6 +17,7 @@ export const orderInput = z.object({
   notes: z.string().trim().max(500).optional().default(""),
   paymentMethod: z.enum(["COD", "WHISH"]),
   locale: z.enum(["en", "ar"]).default("en"),
+  clientRef: z.string().uuid().optional(),
 });
 export type OrderInput = z.infer<typeof orderInput>;
 
@@ -25,8 +27,30 @@ export class OrderError extends Error {
   }
 }
 
-/** Server-side order creation: prices and stock always come from the database, never from the browser. */
-export async function createOrder(input: OrderInput, sessionCustomerId?: string | null) {
+/**
+ * Places an order, once per checkout. A double tap or a request the phone sends again carries the same clientRef and gets
+ * the first order back (reused: true), even when both arrive together.
+ */
+export async function createOrder(input: OrderInput, sessionCustomerId?: string | null): Promise<{ order: Order; reused: boolean }> {
+  const placed = () => (input.clientRef ? db.order.findUnique({ where: { clientRef: input.clientRef } }) : null);
+  for (let attempt = 1; ; attempt++) {
+    const before = await placed();
+    if (before) return { order: before, reused: true };
+    try {
+      return { order: await insertOrder(input, sessionCustomerId), reused: false };
+    } catch (e) {
+      // The twin request may have won in the meantime: it took the last item, or the unique reference.
+      const twin = await placed();
+      if (twin) return { order: twin, reused: true };
+      // Two first orders of one new customer can also meet at the customer record: the second try finds it.
+      const taken = e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
+      if (!taken || attempt >= 3) throw e;
+    }
+  }
+}
+
+/** Prices and stock always come from the database, never from the browser. */
+async function insertOrder(input: OrderInput, sessionCustomerId?: string | null) {
   const email = normalizeEmail(input.email);
   const phone = normalizePhone(input.phone);
   if (!isValidPhone(phone)) throw new OrderError("phone");
@@ -96,7 +120,8 @@ export async function createOrder(input: OrderInput, sessionCustomerId?: string 
   }
 
   const order = await db.$transaction(async (tx) => {
-    for (const l of lines) {
+    // always in the same order, so two orders that share products cannot block each other
+    for (const l of [...lines].sort((a, b) => (a.variantId < b.variantId ? -1 : 1))) {
       const r = await tx.variant.updateMany({ where: { id: l.variantId!, stock: { gte: l.qty } }, data: { stock: { decrement: l.qty } } });
       if (r.count === 0) throw new OrderError("stock", l.nameEn);
       await tx.stockLog.create({ data: { variantId: l.variantId!, delta: -l.qty, reason: "Order" } });
@@ -104,6 +129,7 @@ export async function createOrder(input: OrderInput, sessionCustomerId?: string 
     return tx.order.create({
       data: {
         accessKey: randomToken().slice(0, 24),
+        clientRef: input.clientRef,
         paymentMethod: input.paymentMethod,
         paymentStatus: "UNPAID",
         customerId,
@@ -128,14 +154,3 @@ export async function createOrder(input: OrderInput, sessionCustomerId?: string 
   return order;
 }
 
-/** Puts the stock of every item of an order back (used on cancel / expired online payment). */
-export async function restockOrder(orderId: string, reason: string, userName?: string) {
-  const items = await db.orderItem.findMany({ where: { orderId, variantId: { not: null } } });
-  await db.$transaction(
-    items.flatMap((i) => [
-      db.variant.update({ where: { id: i.variantId! }, data: { stock: { increment: i.qty } } }),
-      db.stockLog.create({ data: { variantId: i.variantId!, delta: i.qty, reason, userName } }),
-    ]),
-  );
-  refreshStorefront();
-}

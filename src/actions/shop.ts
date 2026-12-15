@@ -6,7 +6,9 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCustomer, throttle } from "@/lib/auth";
 import { getSiteContent } from "@/lib/content";
-import { createOrder, OrderError, orderInput, restockOrder, type OrderInput } from "@/lib/orders";
+import { createOrder, OrderError, orderInput, type OrderInput } from "@/lib/orders";
+import { cancelOrder } from "@/lib/order-lifecycle";
+import { refreshStorefront } from "@/lib/storefront-cache";
 import { emailCustomerConfirmation, notifyContactMessage, notifyNewOrder } from "@/lib/notify";
 import { createWhishPayment, whishConfigured } from "@/lib/whish";
 import { log } from "@/lib/audit";
@@ -31,9 +33,9 @@ export async function placeOrder(input: OrderInput): Promise<PlaceOrderResult> {
   if (parsed.data.paymentMethod === "WHISH" && (!c.on("payments.whish.enabled") || !whishConfigured())) return { ok: false, error: "disabled" };
 
   const customer = await getCustomer();
-  let order;
+  let order, reused;
   try {
-    order = await createOrder(parsed.data, customer?.id);
+    ({ order, reused } = await createOrder(parsed.data, customer?.id));
   } catch (e) {
     if (e instanceof OrderError) {
       await log({ actor: `Customer: ${parsed.data.email}`, action: "order.rejected", entity: "order", category: "order", level: "warn", summary: `Order from ${parsed.data.email} rejected (${e.code}${e.message && e.message !== e.code ? ": " + e.message : ""})`, meta: { reason: e.code, detail: e.message } });
@@ -44,6 +46,11 @@ export async function placeOrder(input: OrderInput): Promise<PlaceOrderResult> {
     return { ok: false, error: "invalid" };
   }
   const code = orderCode(order.number);
+  if (reused) {
+    // The same checkout arrived twice. The first request already told everyone; without a payment link yet, the order page offers "Pay now".
+    if (order.status === "CANCELLED") return { ok: false, error: "payment" };
+    return { ok: true, code, key: order.accessKey, payUrl: order.paymentStatus === "PENDING" ? (order.whishUrl ?? undefined) : undefined };
+  }
   await log({
     actor: `Customer: ${parsed.data.email}`,
     action: "order.placed",
@@ -62,9 +69,8 @@ export async function placeOrder(input: OrderInput): Promise<PlaceOrderResult> {
     } catch (e) {
       console.error("Whish create payment failed", e);
       await log({ actor: "System", action: "payment.create.failed", entity: "order", entityId: order.id, category: "payment", level: "error", summary: `Could not start the Whish payment for order ${code}: ${(e as Error).message}`, meta: { error: (e as Error).message } });
-      await db.order.update({ where: { id: order.id }, data: { status: "CANCELLED", paymentStatus: "FAILED" } });
-      await db.orderEvent.create({ data: { orderId: order.id, status: "CANCELLED", note: "Could not create Whish payment" } });
-      await restockOrder(order.id, "Whish payment could not start");
+      await cancelOrder(order.id, { note: "Could not create Whish payment", stockReason: "Whish payment could not start", paymentStatus: "FAILED", onlyIfPayment: ["UNPAID"] });
+      refreshStorefront();
       return { ok: false, error: "payment" };
     }
   }

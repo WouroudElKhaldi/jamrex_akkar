@@ -4,7 +4,13 @@ Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · Prisma + PostgreSQL �
 English / Arabic (RTL), light / dark, fully editable from a hidden staff dashboard.
 Every library and integration used here is free and open source (Telegram Bot API, Web Push, SMTP and Whish Pay's REST API cost nothing to integrate; you only pay for hosting and the domain).
 
-> **Status:** the whole codebase was written without being able to run it (no Node.js on the machine it was authored on). Expect to fix a few small type/compile errors on the first `npm run build`. Nothing has been tested against Whish yet.
+> **Status:** live. Whish payments are written from their documentation and still need a test against their sandbox.
+
+## Orders, stock and payments
+Several things can happen to one order at the same moment: the customer's page, the Whish callback, the cron job and staff. Each step is claimed with a conditional update, so it happens once (`src/lib/order-lifecycle.ts`). `tests/orders.test.ts` runs those races on a real PostgreSQL:
+```bash
+TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/jamrex_test npm test   # the name must end in _test: it is emptied
+```
 
 ## E-mails with Resend (free)
 Set `RESEND_API_KEY` (and `EMAIL_FROM` on your verified domain) in `.env`. It is used for the customer's *confirm your e-mail* and *set password* e-mails. Without a key the link is printed in the server log. The *order confirmation* e-mail exists but is switched **off** (Dashboard -> Settings) until you decide to use it. Until the domain is verified, Resend only delivers to your own address.

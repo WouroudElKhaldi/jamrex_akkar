@@ -6,7 +6,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { audit, requireStaff } from "@/lib/auth";
 import { ORDER_STATUSES } from "@/lib/permissions";
-import { restockOrder } from "@/lib/orders";
+import { cancelOrder } from "@/lib/order-lifecycle";
+import { refreshStorefront } from "@/lib/storefront-cache";
 import { refundWhish } from "@/lib/whish";
 import { orderCode } from "@/lib/utils";
 
@@ -21,11 +22,19 @@ export async function updateOrderStatus(fd: FormData) {
   if (o.status === status) return;
   if (o.status === "CANCELLED") return; // cancelled orders are final (stock already returned)
 
-  await db.$transaction([
-    db.order.update({ where: { id }, data: { status, ...(status === "DELIVERED" && o.paymentMethod === "COD" ? { paymentStatus: "PAID" } : {}) } }),
-    db.orderEvent.create({ data: { orderId: id, status, userId: user.id, note: status === "DELIVERED" && o.paymentMethod === "COD" ? "Delivered, cash collected" : "" } }),
-  ]);
-  if (status === "CANCELLED") await restockOrder(id, `Order ${orderCode(o.number)} cancelled`, user.name);
+  const cash = status === "DELIVERED" && o.paymentMethod === "COD";
+  if (status === "CANCELLED") {
+    if (!(await cancelOrder(id, { note: "", stockReason: `Order ${orderCode(o.number)} cancelled`, user }))) return done();
+    refreshStorefront();
+  } else {
+    // only from the status this page showed: a colleague may have cancelled the order a second ago
+    const moved = await db.$transaction(async (tx) => {
+      const r = await tx.order.updateMany({ where: { id, status: o.status }, data: { status, ...(cash ? { paymentStatus: "PAID" } : {}) } });
+      if (r.count > 0) await tx.orderEvent.create({ data: { orderId: id, status, userId: user.id, note: cash ? "Delivered, cash collected" : "" } });
+      return r.count > 0;
+    });
+    if (!moved) return done();
+  }
   await audit(user, "order.status", "order", id, { number: orderCode(o.number), from: o.status, to: status, total: String(o.total) }, `${user.name} changed order ${orderCode(o.number)} from ${o.status} to ${status}${status === "CANCELLED" ? " (stock returned)" : ""}`, { level: status === "CANCELLED" ? "warn" : "info" });
   done();
 }
@@ -33,10 +42,13 @@ export async function updateOrderStatus(fd: FormData) {
 export async function markOrderPaid(fd: FormData) {
   const id = String(fd.get("id"));
   const user = await requireStaff("orders.update");
-  await db.$transaction([
-    db.order.update({ where: { id }, data: { paymentStatus: "PAID" } }),
-    db.orderEvent.create({ data: { orderId: id, userId: user.id, note: "Marked as paid (cash received)" } }),
-  ]);
+  // cash orders only: an online payment is confirmed by Whish, never by hand
+  const marked = await db.$transaction(async (tx) => {
+    const r = await tx.order.updateMany({ where: { id, paymentMethod: "COD", status: { not: "CANCELLED" }, paymentStatus: { not: "PAID" } }, data: { paymentStatus: "PAID" } });
+    if (r.count > 0) await tx.orderEvent.create({ data: { orderId: id, userId: user.id, note: "Marked as paid (cash received)" } });
+    return r.count > 0;
+  });
+  if (!marked) return done();
   const po = await db.order.findUnique({ where: { id }, select: { number: true, total: true } });
   await audit(user, "order.paid", "order", id, { number: po ? orderCode(po.number) : id, total: po ? String(po.total) : undefined }, `${user.name} marked order ${po ? orderCode(po.number) : id} as paid (cash received, $${po ? String(po.total) : "?"})`);
   done();
