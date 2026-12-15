@@ -39,8 +39,8 @@ export async function Header({ locale }: { locale: Locale }) {
         </div>
         <div className="ms-auto flex items-center gap-1">
           <CategoryNav locale={locale} cats={navCats} labels={navLabels} side />
-          <div className="hidden lg:block"><LangSwitch /></div>
-          <div className="hidden lg:block"><ThemeToggle /></div>
+          <LangSwitch />
+          <ThemeToggle />
           <AccountLink locale={locale} label={t("common.account")} loginText={t("common.login")} />
           <CartButton />
         </div>

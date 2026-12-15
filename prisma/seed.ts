@@ -14,7 +14,7 @@ const CATEGORIES: [string, string, string][] = [
   ["dishwash", "Dishwash", "غسيل الصحون"],
   ["hand-soap", "Hand Soap", "صابون اليدين"],
   ["air-fresheners", "Air Fresheners", "معطرات الجو"],
-  ["cosmetics", "Cosmetics", "مستحضرات التجميل"],
+  ["cosmetics", "Shampoo", "شامبو"],
   ["shoes", "Shoes", "الأحذية"],
   ["accessories", "Accessories", "الإكسسوارات"],
   ["other", "Other", "أخرى"],
@@ -25,8 +25,8 @@ const PAGES = [
     slug: "delivery",
     titleEn: "Delivery information",
     titleAr: "معلومات التوصيل",
-    bodyEn: "## Where we deliver\nWe deliver to all of Akkar and Miniyeh.\n\n## Delivery fee\nA flat fee of $4 applies to every order for now.\n\n## How it works\n- Place your order online.\n- Our Miniyeh team calls you to confirm.\n- We deliver to your door. Pay in cash on delivery or online with Whish Pay.",
-    bodyAr: "## أين نوصّل\nنوصّل إلى كل عكار والمنية.\n\n## رسوم التوصيل\nتُطبَّق رسوم ثابتة قدرها 4$ على كل طلب حاليًا.\n\n## كيف يتم الطلب\n- قدّم طلبك أونلاين.\n- يتصل بك فريقنا في المنية للتأكيد.\n- نوصّل إلى باب بيتك. الدفع نقدًا عند الاستلام أو أونلاين عبر Whish Pay.",
+    bodyEn: "## Where we deliver\nWe deliver to all of Akkar and Miniyeh.\n\n## Delivery fee\nA flat fee of $5 applies to every order for now.\n\n## How it works\n- Place your order online.\n- Our Miniyeh team calls you to confirm.\n- We deliver to your door. Pay in cash on delivery or online with Whish Pay.",
+    bodyAr: "## أين نوصّل\nنوصّل إلى كل عكار والمنية.\n\n## رسوم التوصيل\nتُطبَّق رسوم ثابتة قدرها 5$ على كل طلب حاليًا.\n\n## كيف يتم الطلب\n- قدّم طلبك أونلاين.\n- يتصل بك فريقنا في المنية للتأكيد.\n- نوصّل إلى باب بيتك. الدفع نقدًا عند الاستلام أو أونلاين عبر Whish Pay.",
     sortOrder: 1,
   },
   {
@@ -64,7 +64,7 @@ async function main() {
       { nameEn: "Akkar & Miniyeh", nameAr: "عكار والمنية", fee: 4, active: true, sortOrder: 0 },
       { nameEn: "Deir Amar", nameAr: "دير عمار", fee: 4, active: true, sortOrder: 1 },
     ] });
-    console.log("✔ delivery zones created ($4 each)");
+    console.log("✔ delivery zones created ($5 each)");
   }
 
   // categories

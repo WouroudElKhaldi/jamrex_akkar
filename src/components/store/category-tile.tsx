@@ -45,7 +45,7 @@ export function CategoryTile({ slug, name, image, count, index }: { slug: string
 
         <div className="relative mt-3 flex items-end justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="truncate text-xl font-black leading-tight drop-shadow-sm md:text-2xl">{name}</h3>
+            <h3 className="line-clamp-2 text-base font-black leading-tight drop-shadow-sm sm:text-xl md:text-2xl">{name}</h3>
             <p className="mt-0.5 text-xs font-bold text-white/80">{count} {t("home.statProducts")}</p>
           </div>
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/20 backdrop-blur transition duration-300 group-hover:rotate-45 group-hover:bg-white group-hover:text-brand">

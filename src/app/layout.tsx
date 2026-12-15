@@ -9,8 +9,8 @@ const arabic = Cairo({ subsets: ["arabic", "latin"], variable: "--font-arabic", 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || "http://localhost:3000"),
   title: { default: "Jamrex Miniyeh", template: "%s · Jamrex Miniyeh" },
-  description: "Jamrex Miniyeh — cleaning products, car care and cosmetics delivered across Akkar.",
-  icons: { icon: "/brand/icon.svg" },
+  description: "Jamrex Miniyeh — cleaning products, car care and shampoo delivered across Akkar.",
+  // favicon + apple icon come from src/app/icon.png and src/app/apple-icon.png (Next file convention)
   // paste the code from Google Search Console into GOOGLE_SITE_VERIFICATION in .env (HTML-tag method)
   verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
 };

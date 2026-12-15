@@ -1,5 +1,5 @@
 /**
- * Loads every town and village of Akkar (plus the Miniyeh side) as delivery zones, $4 each.
+ * Loads every town and village of Akkar (plus the Miniyeh side) as delivery zones, $5 each.
  *   npm run db:zones
  * Safe to run again: existing zones are matched by their English name and never duplicated or overwritten
  * (so prices/edits you made in the dashboard stay). Prices can be changed per zone under Delivery zones.
@@ -8,7 +8,7 @@
 import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
-const FEE = 4;
+const FEE = 5;
 
 // south -> north on the Miniyeh side first (Deir Ammar is already a zone), then Akkar A-Z
 const MINIYEH_SIDE: [string, string][] = [

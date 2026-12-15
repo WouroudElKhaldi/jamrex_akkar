@@ -26,9 +26,9 @@ function SwitchLink({ className, qs }: { className: string; qs: string }) {
   const other = locale === "ar" ? "en" : "ar";
   const rest = pathname.replace(/^\/(en|ar)/, "") || "";
   return (
-    <Link href={`/${other}${rest}${qs ? "?" + qs : ""}`} prefetch={false} className={`inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition hover:bg-surface-2 ${className}`}>
-      <Languages className="h-4 w-4" />
-      {t("common.language")}
+    <Link href={`/${other}${rest}${qs ? "?" + qs : ""}`} prefetch={false} aria-label={t("common.language")} title={t("common.language")} className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold transition hover:bg-surface-2 sm:px-3 ${className}`}>
+      <Languages className="h-5 w-5 sm:h-4 sm:w-4" />
+      <span className="hidden sm:inline">{t("common.language")}</span>
     </Link>
   );
 }

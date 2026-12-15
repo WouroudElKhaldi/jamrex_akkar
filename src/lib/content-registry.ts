@@ -38,9 +38,9 @@ export const CONTENT_GROUPS: ContentGroup[] = [
     label: { en: "Brand & contact", ar: "العلامة ومعلومات التواصل" },
     fields: [
       f("brand.name", "text", "Store name", "اسم المتجر", "Jamrex Miniyeh", "جامركس المنية"),
-      f("brand.tagline", "text", "Tagline", "الشعار النصي", "Detergents, car care, cosmetics & more", "منظفات، عناية بالسيارات، مستحضرات تجميل والمزيد"),
+      f("brand.tagline", "text", "Tagline", "الشعار النصي", "Detergents, car care, shampoo & more", "منظفات، عناية بالسيارات، شامبو والمزيد"),
       same("announce.enabled", "toggle", "Show announcement bar", "إظهار شريط الإعلان", "1"),
-      f("announce.text", "text", "Announcement text", "نص الإعلان", "Delivery across all of Akkar & Miniyeh — only $4", "توصيل إلى كل عكار والمنية — فقط 4$"),
+      f("announce.text", "text", "Announcement text", "نص الإعلان", "Delivery across all of Akkar & Miniyeh — only $5", "توصيل إلى كل عكار والمنية — فقط 5$"),
       same("contact.phone", "text", "Phone", "الهاتف", "+96170596772"),
       same("contact.whatsapp", "text", "WhatsApp number (digits only)", "رقم واتساب (أرقام فقط)", "96170596772"),
       same("contact.email", "text", "Email", "البريد الإلكتروني", "jamrex.allakkar@gmail.com"),
@@ -63,7 +63,7 @@ export const CONTENT_GROUPS: ContentGroup[] = [
       same("home.show.hero", "toggle", "Show hero", "إظهار الواجهة", "1"),
       f("hero.badge", "text", "Badge", "الشارة", "Trust the national industry", "ثقة بالصناعة الوطنية"),
       f("hero.title", "text", "Title", "العنوان", "Clean homes. Shiny cars. Delivered to your door.", "بيوت نظيفة. سيارات لامعة. حتى باب بيتك."),
-      f("hero.subtitle", "textarea", "Subtitle", "النص الفرعي", "Jamrex cleaning, car care and cosmetics products from our Miniyeh branch, delivered across Akkar for just $4.", "منتجات جامركس للتنظيف والعناية بالسيارات ومستحضرات التجميل من فرع المنية، مع توصيل إلى كل عكار بـ 4$ فقط."),
+      f("hero.subtitle", "textarea", "Subtitle", "النص الفرعي", "Jamrex cleaning, car care and shampoo products from our Miniyeh branch, delivered across Akkar for just $5.", "منتجات جامركس للتنظيف والعناية بالسيارات والشامبو من فرع المنية، مع توصيل إلى كل عكار بـ 5$ فقط."),
       f("hero.cta1.text", "text", "Primary button text", "نص الزر الأول", "Shop now", "تسوّق الآن"),
       same("hero.cta1.link", "url", "Primary button link", "رابط الزر الأول", "/shop"),
       f("hero.cta2.text", "text", "Secondary button text", "نص الزر الثاني", "View offers", "شاهد العروض"),
@@ -89,7 +89,7 @@ export const CONTENT_GROUPS: ContentGroup[] = [
       f("home.why1.title", "text", "Reason 1 title", "الميزة 1 - العنوان", "Trusted quality", "جودة موثوقة"),
       f("home.why1.text", "text", "Reason 1 text", "الميزة 1 - النص", "Genuine Jamrex products, ISO certified.", "منتجات جامركس الأصلية، حاصلة على ISO."),
       f("home.why2.title", "text", "Reason 2 title", "الميزة 2 - العنوان", "Fast delivery", "توصيل سريع"),
-      f("home.why2.text", "text", "Reason 2 text", "الميزة 2 - النص", "All Akkar & Miniyeh for a flat $4.", "إلى كل عكار والمنية برسم ثابت 4$."),
+      f("home.why2.text", "text", "Reason 2 text", "الميزة 2 - النص", "All Akkar & Miniyeh for a flat $5.", "إلى كل عكار والمنية برسم ثابت 5$."),
       f("home.why3.title", "text", "Reason 3 title", "الميزة 3 - العنوان", "Pay your way", "ادفع كما تحب"),
       f("home.why3.text", "text", "Reason 3 text", "الميزة 3 - النص", "Cash on delivery or Whish Pay.", "الدفع عند الاستلام أو عبر Whish Pay."),
       f("home.why4.title", "text", "Reason 4 title", "الميزة 4 - العنوان", "Local support", "دعم محلي"),
@@ -159,7 +159,7 @@ export const CONTENT_GROUPS: ContentGroup[] = [
     id: "footer",
     label: { en: "Footer", ar: "التذييل" },
     fields: [
-      f("footer.about", "textarea", "About text", "نبذة", "Official Jamrex branch in Miniyeh, Akkar. Cleaning products, car care and cosmetics.", "فرع جامركس الرسمي في المنية، عكار. منتجات تنظيف، عناية بالسيارات ومستحضرات تجميل."),
+      f("footer.about", "textarea", "About text", "نبذة", "Official Jamrex branch in Miniyeh, Akkar. Cleaning products, car care and shampoo.", "فرع جامركس الرسمي في المنية، عكار. منتجات تنظيف، عناية بالسيارات وشامبو."),
       f("footer.copyright", "text", "Copyright line", "سطر حقوق النشر", "Jamrex Miniyeh. All rights reserved.", "جامركس المنية. جميع الحقوق محفوظة."),
     ],
   },
@@ -177,7 +177,7 @@ export const CONTENT_GROUPS: ContentGroup[] = [
     label: { en: "SEO", ar: "محركات البحث" },
     fields: [
       f("seo.title", "text", "Site title", "عنوان الموقع", "Jamrex Miniyeh — cleaning & car care delivered in Akkar", "جامركس المنية — منتجات تنظيف وعناية بالسيارات مع توصيل في عكار"),
-      f("seo.description", "textarea", "Site description", "وصف الموقع", "Order Jamrex detergents, car care, cosmetics and more online. Fast delivery across Akkar & Miniyeh. Cash on delivery or Whish.", "اطلب منظفات جامركس والعناية بالسيارات ومستحضرات التجميل أونلاين. توصيل سريع في عكار والمنية. الدفع عند الاستلام أو عبر Whish."),
+      f("seo.description", "textarea", "Site description", "وصف الموقع", "Shop genuine Jamrex cleaning products, car care and shampoo from our Miniyeh branch. Flat $5 delivery across all of Akkar — cash on delivery or Whish Pay.", "تسوّق منتجات جامركس الأصلية للتنظيف والعناية بالسيارات والشامبو من فرع المنية. توصيل بـ 5$ إلى كل عكار — الدفع عند الاستلام أو عبر Whish."),
     ],
   },
 ];
