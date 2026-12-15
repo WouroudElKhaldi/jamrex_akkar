@@ -2,10 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MessageCircle, Phone, Printer } from "lucide-react";
 import { db } from "@/lib/db";
+import { nextStatuses } from "@/lib/order-status";
 import { adminBase, can, requireStaff } from "@/lib/auth";
 import { adminT } from "@/lib/admin-t";
 import { formatDate, imageUrl, money, num, orderCode, pick } from "@/lib/utils";
-import { ORDER_STATUSES } from "@/lib/permissions";
 import { addOrderNote, clearOrderFlag, markOrderPaid, refundOrder, updateOrderStatus } from "@/actions/admin/orders";
 import { OrderStatusBadge, PAY_TONE } from "@/components/admin/bits";
 import { PrintButton } from "@/components/admin/print-button";
@@ -88,7 +88,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             <Card className="space-y-3 p-5">
               <h2 className="font-bold">{t("a.changeStatus")}</h2>
               <div className="grid gap-2">
-                {ORDER_STATUSES.filter((s) => s !== o.status && (s !== "CANCELLED" || canCancel)).map((s) => (
+                {nextStatuses(o.status).filter((s) => s !== "CANCELLED" || canCancel).map((s) => (
                   <form key={s} action={updateOrderStatus}>
                     <input type="hidden" name="id" value={o.id} />
                     <input type="hidden" name="status" value={s} />

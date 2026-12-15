@@ -4,12 +4,14 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 vi.mock("@/lib/storefront-cache", () => ({ refreshStorefront: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ randomToken: () => randomUUID() + randomUUID() }));
 vi.mock("@/lib/audit", () => ({ log: vi.fn(async () => {}) }));
-vi.mock("@/lib/notify", () => ({ notifyNewOrder: vi.fn(async () => {}), emailCustomerConfirmation: vi.fn(async () => {}) }));
+vi.mock("@/lib/notify", () => ({ ORDER_MESSAGES: ["staff.telegram", "staff.push", "staff.email", "customer.email"], sendOrderMessage: vi.fn(async () => {}) }));
 
 import { db } from "@/lib/db";
-import { emailCustomerConfirmation, notifyNewOrder } from "@/lib/notify";
+import { sendOrderMessage } from "@/lib/notify";
 import { cancelOrder, confirmPayment, PAID_AFTER_CANCEL } from "@/lib/order-lifecycle";
 import { createOrder, type OrderInput } from "@/lib/orders";
+import { canMove, paymentAfter } from "@/lib/order-status";
+import { deliverOutbox } from "@/lib/outbox";
 import { reconcileOrderPayment, releaseAbandonedOrders } from "@/lib/whish";
 
 const HOUR = 3_600_000;
@@ -23,7 +25,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   vi.clearAllMocks();
-  await db.$executeRawUnsafe('TRUNCATE "Order", "OrderItem", "OrderEvent", "Customer", "Product", "Variant", "StockLog", "DeliveryZone", "Offer" CASCADE');
+  await db.$executeRawUnsafe('TRUNCATE "Order", "OrderItem", "OrderEvent", "Customer", "Product", "Variant", "StockLog", "DeliveryZone", "Offer", "OutboxMessage" CASCADE');
   zoneId = (await db.deliveryZone.create({ data: { nameEn: "Miniyeh", nameAr: "المنية", fee: 4 } })).id;
   const product = await db.product.create({ data: { slug: "soap", nameEn: "Soap", nameAr: "صابون", variants: { create: { price: 10, stock: 10 } } }, include: { variants: true } });
   variantId = product.variants[0].id;
@@ -36,6 +38,8 @@ const input = (more: Partial<OrderInput> = {}): OrderInput => ({
 const stock = async () => (await db.variant.findUniqueOrThrow({ where: { id: variantId } })).stock;
 const load = (id: string) => db.order.findUniqueOrThrow({ where: { id } });
 const cancel = (id: string) => cancelOrder(id, { note: "", stockReason: "test" });
+const messages = async (orderId: string) => (await db.outboxMessage.findMany({ where: { orderId }, orderBy: { kind: "asc" } })).map((m) => m.kind);
+const settled = () => vi.waitFor(async () => expect(await db.outboxMessage.count({ where: { sentAt: null } })).toBe(0));
 const pending = async () => {
   const { order } = await createOrder(input());
   return db.order.update({ where: { id: order.id }, data: { paymentStatus: "PENDING", whishExternalId: `JM${order.number}` } });
@@ -67,8 +71,7 @@ describe("online payment", () => {
     whishSays("success");
     await Promise.all(Array.from({ length: 6 }, () => reconcileOrderPayment(o.id)));
     expect(await load(o.id)).toMatchObject({ status: "NEW", paymentStatus: "PAID", flag: null });
-    expect(notifyNewOrder).toHaveBeenCalledTimes(1);
-    expect(emailCustomerConfirmation).toHaveBeenCalledTimes(1);
+    expect(await messages(o.id)).toEqual(["customer.email", "staff.email", "staff.push", "staff.telegram"]);
   });
 
   it("flags a payment that lands after the order was cancelled", async () => {
@@ -78,8 +81,7 @@ describe("online payment", () => {
     await reconcileOrderPayment(o.id);
     expect(await load(o.id)).toMatchObject({ status: "CANCELLED", paymentStatus: "PAID", flag: PAID_AFTER_CANCEL });
     expect(await stock()).toBe(10);
-    expect(notifyNewOrder).toHaveBeenCalledTimes(1);
-    expect(emailCustomerConfirmation).not.toHaveBeenCalled();
+    expect(await messages(o.id)).toEqual(["staff.email", "staff.push", "staff.telegram"]);
   });
 
   it("never loses the warning when paying and cancelling happen together", async () => {
@@ -139,5 +141,53 @@ describe("placing an order", () => {
     const all = await Promise.allSettled(Array.from({ length: 8 }, () => createOrder(input())));
     expect(all.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(await stock()).toBe(0);
+  });
+});
+
+describe("messages about an order", () => {
+  it("are sent once each, even when three deliveries run together", async () => {
+    const { order } = await createOrder(input({ paymentMethod: "COD" }));
+    await Promise.all([deliverOutbox(), deliverOutbox(), deliverOutbox()]);
+    await settled();
+    expect(vi.mocked(sendOrderMessage).mock.calls.filter(([, id]) => id === order.id)).toHaveLength(4);
+  });
+
+  it("are tried again after a failure, without repeating the ones that worked", async () => {
+    vi.mocked(sendOrderMessage).mockImplementation(async (kind) => {
+      if (kind === "staff.telegram") throw new Error("Telegram is down");
+    });
+    const { order } = await createOrder(input({ paymentMethod: "COD" }));
+    const telegram = () => db.outboxMessage.findUniqueOrThrow({ where: { orderId_kind: { orderId: order.id, kind: "staff.telegram" } } });
+    await vi.waitFor(async () => expect((await telegram()).lastError).toBe("Telegram is down"));
+    vi.mocked(sendOrderMessage).mockReset();
+    expect(await deliverOutbox()).toBe(0); // not yet: it waits a minute first
+    await vi.waitFor(async () => expect(await db.outboxMessage.count({ where: { sentAt: null } })).toBe(1));
+    expect(await deliverOutbox(Date.now() + 2 * 60_000)).toBe(1);
+    expect(vi.mocked(sendOrderMessage).mock.calls).toEqual([["staff.telegram", order.id]]);
+    expect((await telegram()).sentAt).not.toBeNull();
+  });
+
+  it("an online order says nothing until it is paid", async () => {
+    const { order } = await createOrder(input());
+    expect(await messages(order.id)).toEqual([]);
+  });
+});
+
+describe("order steps", () => {
+  it("a delivered order never goes back to new, and a cancelled one never moves", () => {
+    expect(canMove("DELIVERED", "NEW")).toBe(false);
+    expect(canMove("CANCELLED", "NEW")).toBe(false);
+    expect(canMove("NEW", "DELIVERED")).toBe(true);
+    expect(canMove("DELIVERED", "OUT_FOR_DELIVERY")).toBe(true);
+  });
+  it("cash follows the delivery, and online payments are never touched", () => {
+    expect(paymentAfter("OUT_FOR_DELIVERY", "DELIVERED", "COD")).toBe("PAID");
+    expect(paymentAfter("DELIVERED", "OUT_FOR_DELIVERY", "COD")).toBe("UNPAID");
+    expect(paymentAfter("OUT_FOR_DELIVERY", "DELIVERED", "WHISH")).toBeUndefined();
+  });
+  it("the database refuses an unknown status and negative stock", async () => {
+    const o = await pending();
+    await expect(db.order.update({ where: { id: o.id }, data: { status: "LOST" } })).rejects.toThrow();
+    await expect(db.variant.update({ where: { id: variantId }, data: { stock: -1 } })).rejects.toThrow();
   });
 });

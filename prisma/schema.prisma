@@ -307,6 +307,7 @@ model Order {
   customer Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
   items    OrderItem[]
   events   OrderEvent[]
+  messages OutboxMessage[]
 
   @@index([createdAt])
   @@index([status])
@@ -342,6 +343,22 @@ model OrderEvent {
   createdAt DateTime @default(now())
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+/// Messages about an order, saved with the change they announce and sent afterwards (src/lib/outbox.ts).
+model OutboxMessage {
+  id        String    @id @default(cuid())
+  orderId   String
+  kind      String
+  attempts  Int       @default(0)
+  nextAt    DateTime  @default(now())
+  sentAt    DateTime?
+  lastError String?
+  createdAt DateTime  @default(now())
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, kind])
+  @@index([sentAt, nextAt])
 }
 
 model NotificationLog {

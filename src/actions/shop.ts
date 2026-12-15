@@ -9,7 +9,7 @@ import { getSiteContent } from "@/lib/content";
 import { createOrder, OrderError, orderInput, type OrderInput } from "@/lib/orders";
 import { cancelOrder } from "@/lib/order-lifecycle";
 import { refreshStorefront } from "@/lib/storefront-cache";
-import { emailCustomerConfirmation, notifyContactMessage, notifyNewOrder } from "@/lib/notify";
+import { notifyContactMessage } from "@/lib/notify";
 import { createWhishPayment, whishConfigured } from "@/lib/whish";
 import { log } from "@/lib/audit";
 import { isLocale, money, normalizePhone, orderCode, parseOrderCode } from "@/lib/utils";
@@ -75,9 +75,6 @@ export async function placeOrder(input: OrderInput): Promise<PlaceOrderResult> {
     }
   }
 
-  // Cash on delivery: tell staff right away (fire and forget; never blocks the customer)
-  void notifyNewOrder(order.id).catch((e) => console.error("notify failed", e));
-  void emailCustomerConfirmation(order.id).catch(() => {});
   return { ok: true, code, key: order.accessKey };
 }
 

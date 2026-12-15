@@ -1,5 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { ORDER_MESSAGES } from "@/lib/notify";
+import { enqueueOrderMessages } from "@/lib/outbox";
 
 // The moments when an order's stock or payment changes for good. Several callers can arrive at once (the customer's page,
 // the Whish callback, the cron job, staff), so each step is claimed with a conditional update: the database lets exactly
@@ -51,6 +53,8 @@ export function confirmPayment(orderId: string): Promise<"paid" | "late" | "alre
     const late = order.status === "CANCELLED";
     if (late) await tx.order.update({ where: { id: orderId }, data: { flag: [order.flag, PAID_AFTER_CANCEL].filter(Boolean).join("; ") } });
     await tx.orderEvent.create({ data: { orderId, note: late ? `Whish payment confirmed. ${PAID_AFTER_CANCEL}` : "Whish payment confirmed" } });
+    // a late payment warns staff; the customer must not get "thank you for your order" for a cancelled one
+    await enqueueOrderMessages(tx, orderId, late ? ORDER_MESSAGES.filter((m) => m !== "customer.email") : ORDER_MESSAGES);
     return late ? "late" : "paid";
   });
 }

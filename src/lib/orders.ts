@@ -2,6 +2,7 @@ import "server-only";
 import { type Order, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { deliverSoon, enqueueOrderMessages } from "@/lib/outbox";
 import { refreshStorefront } from "@/lib/storefront-cache";
 import { randomToken } from "@/lib/auth";
 import { bestOffer, loadActiveOffers } from "@/lib/offers";
@@ -126,7 +127,7 @@ async function insertOrder(input: OrderInput, sessionCustomerId?: string | null)
       if (r.count === 0) throw new OrderError("stock", l.nameEn);
       await tx.stockLog.create({ data: { variantId: l.variantId!, delta: -l.qty, reason: "Order" } });
     }
-    return tx.order.create({
+    const created = await tx.order.create({
       data: {
         accessKey: randomToken().slice(0, 24),
         clientRef: input.clientRef,
@@ -149,7 +150,11 @@ async function insertOrder(input: OrderInput, sessionCustomerId?: string | null)
         events: { create: { status: "NEW", note: "Order placed" } },
       },
     });
+    // staff hear about a cash order now, and about an online one when it is paid (confirmPayment)
+    if (input.paymentMethod === "COD") await enqueueOrderMessages(tx, created.id);
+    return created;
   });
+  deliverSoon();
   refreshStorefront(); // stock changed: cached shop pages must not show old numbers
   return order;
 }

@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { emailCustomerConfirmation, notifyNewOrder } from "@/lib/notify";
+import { deliverSoon } from "@/lib/outbox";
 import { cancelOrder, confirmPayment } from "@/lib/order-lifecycle";
 import { refreshStorefront } from "@/lib/storefront-cache";
 import { log } from "@/lib/audit";
@@ -98,9 +98,7 @@ export async function reconcileOrderPayment(orderId: string): Promise<CollectSta
     if (result === "already") return s;
     const late = result === "late";
     await log({ actor: "System", action: late ? "payment.late" : "payment.confirmed", entity: "order", entityId: o.id, category: "payment", level: late ? "error" : "info", summary: `Whish confirmed payment for order ${orderCode(o.number)} ($${num(o.total).toFixed(2)})${late ? ", but the order was already cancelled: refund it or call the customer" : ""}` });
-    // Online orders are announced to staff only once the payment is confirmed. A late one carries its warning flag.
-    void notifyNewOrder(o.id).catch(() => {});
-    if (!late) void emailCustomerConfirmation(o.id).catch(() => {});
+    deliverSoon(); // confirmPayment left the messages in the outbox
   } else if (s === "failed") {
     const cancelled = await cancelOrder(o.id, { note: "Whish payment link expired unpaid: order cancelled", stockReason: "Online payment expired", paymentStatus: "FAILED", onlyIfPayment: ["UNPAID", "PENDING"] });
     if (cancelled) {

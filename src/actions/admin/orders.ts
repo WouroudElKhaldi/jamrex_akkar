@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { audit, requireStaff } from "@/lib/auth";
 import { ORDER_STATUSES } from "@/lib/permissions";
+import { canMove, paymentAfter } from "@/lib/order-status";
 import { cancelOrder } from "@/lib/order-lifecycle";
 import { refreshStorefront } from "@/lib/storefront-cache";
 import { refundWhish } from "@/lib/whish";
@@ -19,18 +20,17 @@ export async function updateOrderStatus(fd: FormData) {
   const user = await requireStaff(status === "CANCELLED" ? "orders.cancel" : "orders.update");
 
   const o = await db.order.findUniqueOrThrow({ where: { id } });
-  if (o.status === status) return;
-  if (o.status === "CANCELLED") return; // cancelled orders are final (stock already returned)
+  if (!canMove(o.status, status)) return done(); // an old page: the order has moved on
 
-  const cash = status === "DELIVERED" && o.paymentMethod === "COD";
+  const payment = paymentAfter(o.status, status, o.paymentMethod);
   if (status === "CANCELLED") {
     if (!(await cancelOrder(id, { note: "", stockReason: `Order ${orderCode(o.number)} cancelled`, user }))) return done();
     refreshStorefront();
   } else {
     // only from the status this page showed: a colleague may have cancelled the order a second ago
     const moved = await db.$transaction(async (tx) => {
-      const r = await tx.order.updateMany({ where: { id, status: o.status }, data: { status, ...(cash ? { paymentStatus: "PAID" } : {}) } });
-      if (r.count > 0) await tx.orderEvent.create({ data: { orderId: id, status, userId: user.id, note: cash ? "Delivered, cash collected" : "" } });
+      const r = await tx.order.updateMany({ where: { id, status: o.status }, data: { status, ...(payment ? { paymentStatus: payment } : {}) } });
+      if (r.count > 0) await tx.orderEvent.create({ data: { orderId: id, status, userId: user.id, note: payment === "PAID" ? "Delivered, cash collected" : payment === "UNPAID" ? "Delivery undone, cash not collected" : "" } });
       return r.count > 0;
     });
     if (!moved) return done();

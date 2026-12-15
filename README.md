@@ -4,7 +4,7 @@ Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · Prisma + PostgreSQL �
 English / Arabic (RTL), light / dark, fully editable from a hidden staff dashboard.
 Every library and integration used here is free and open source (Telegram Bot API, Web Push, SMTP and Whish Pay's REST API cost nothing to integrate; you only pay for hosting and the domain).
 
-> **Status:** live. Whish payments are written from their documentation and still need a test against their sandbox.
+> **Status:** built, not launched yet. Whish payments are written from their documentation and still need a test against their sandbox.
 
 ## Orders, stock and payments
 Several things can happen to one order at the same moment: the customer's page, the Whish callback, the cron job and staff. Each step is claimed with a conditional update, so it happens once (`src/lib/order-lifecycle.ts`). `tests/orders.test.ts` runs those races on a real PostgreSQL:

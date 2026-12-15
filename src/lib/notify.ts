@@ -178,30 +178,40 @@ export async function pushToStaff(payload: { title: string; body: string; url: s
   return { skipped: false as const, count: subs.length };
 }
 
-/** Called after an order is saved. Each channel is independent and failures never affect the order. */
-export async function notifyNewOrder(orderId: string) {
+export const ORDER_MESSAGES = ["staff.telegram", "staff.push", "staff.email", "customer.email"] as const;
+export type OrderMessage = (typeof ORDER_MESSAGES)[number];
+
+/** Sends one message about an order (called by the outbox). Throws when it should be tried again; a channel that isn't set up counts as done. */
+export async function sendOrderMessage(kind: OrderMessage, orderId: string): Promise<void> {
   const o = await loadOrder(orderId);
   if (!o) return;
-  const text = orderText(o);
-  const adminPath = process.env.ADMIN_PATH || "";
-
-  await Promise.all([
-    telegram(text).then(
-      (r) => (r.skipped ? undefined : log(o.id, "telegram", true)),
-      (e) => log(o.id, "telegram", false, String(e?.message || e)),
-    ),
-    pushToStaff({ title: `New order ${orderCode(o.number)} · ${money(o.total)}`, body: `${o.name} — ${o.zoneName || o.address}`, url: adminPath ? `/${adminPath}/orders/${o.id}` : "/" }).then(
-      (r) => (r.skipped ? undefined : log(o.id, "push", true)),
-      (e) => log(o.id, "push", false, String(e?.message || e)),
-    ),
-    (async () => {
-      const to = process.env.ORDER_EMAIL_TO || (await getSiteContent()).v("contact.email");
-      if (!emailProvider() || !to) return;
-      await sendAccountEmail(to, `New order ${orderCode(o.number)}`, text, `<pre style="font-family:inherit">${esc(text)}</pre>`, { kind: "order.shop", orderId: o.id });
-      await log(o.id, "email", true);
-    })().catch((e) => log(o.id, "email", false, String(e?.message || e))),
-  ]);
+  if (kind === "customer.email") return emailCustomerConfirmation(o);
+  const channel = kind.replace("staff.", "");
+  try {
+    const sent = await staffChannels[kind](o);
+    if (sent) await log(o.id, channel, true);
+  } catch (e) {
+    await log(o.id, channel, false, String((e as Error)?.message || e));
+    throw e;
+  }
 }
+
+/** Each returns false when the channel isn't set up. */
+const staffChannels: Record<Exclude<OrderMessage, "customer.email">, (o: FullOrder) => Promise<boolean>> = {
+  "staff.telegram": async (o) => !(await telegram(orderText(o))).skipped,
+  "staff.push": async (o) => {
+    const adminPath = process.env.ADMIN_PATH || "";
+    const r = await pushToStaff({ title: `New order ${orderCode(o.number)} · ${money(o.total)}`, body: `${o.name} — ${o.zoneName || o.address}`, url: adminPath ? `/${adminPath}/orders/${o.id}` : "/" });
+    return !r.skipped;
+  },
+  "staff.email": async (o) => {
+    const to = process.env.ORDER_EMAIL_TO || (await getSiteContent()).v("contact.email");
+    if (!emailProvider() || !to) return false;
+    const text = orderText(o);
+    await sendAccountEmail(to, `New order ${orderCode(o.number)}`, text, `<pre style="font-family:inherit">${esc(text)}</pre>`, { kind: "order.shop", orderId: o.id });
+    return true;
+  },
+};
 
 /** A visitor wrote on the Contact page: tell the staff Telegram group right away (best effort, never blocks the visitor). */
 export async function notifyContactMessage(m: { name: string; phone: string; email: string; message: string }) {
@@ -211,14 +221,13 @@ export async function notifyContactMessage(m: { name: string; phone: string; ema
   await telegram(text).catch((e) => console.error("[telegram] contact alert failed", e));
 }
 
-/** Order confirmation to the customer (email only, best effort). */
-export async function emailCustomerConfirmation(orderId: string) {
-  const o = await loadOrder(orderId);
+/** Order confirmation to the customer (email only). */
+async function emailCustomerConfirmation(o: FullOrder) {
   // switched OFF by default: turn it on in Settings once a paid e-mail plan is in place
-  if (!o || !emailProvider() || !(await getSiteContent()).on("email.orderConfirm.enabled")) return;
+  if (!emailProvider() || !(await getSiteContent()).on("email.orderConfirm.enabled")) return;
   const trackUrl = `${siteUrl()}/${o.locale}/order/${orderCode(o.number)}?k=${o.accessKey}`;
   const text = `Thank you for your order ${orderCode(o.number)}!\n\n${o.items.map(itemLine).join("\n")}\n\nTotal: ${money(o.total)}\n\nTrack your order: ${trackUrl}`;
-  await sendAccountEmail(o.email, `Your Jamrex Miniyeh order ${orderCode(o.number)}`, text, undefined, { kind: "order.customer", orderId: o.id }).catch((e) => console.error("[email] order confirmation failed", e));
+  await sendAccountEmail(o.email, `Your Jamrex Miniyeh order ${orderCode(o.number)}`, text, undefined, { kind: "order.customer", orderId: o.id });
 }
 
 export async function sendTestNotification() {
