@@ -6,6 +6,30 @@ Every library and integration used here is free and open source (Telegram Bot AP
 
 > **Status:** built, not launched yet. Whish payments are written from their documentation and still need a test against their sandbox.
 
+## Screenshots
+
+All names, orders and numbers here are sample data.
+
+<p align="center">
+  <img src="docs/screenshots/home-laptop.webp" width="74%" alt="The shop on a laptop" />
+  <img src="docs/screenshots/home-phone.webp" width="22%" alt="The shop on a phone" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/products-laptop.webp" width="74%" alt="All products on a laptop" />
+  <img src="docs/screenshots/products-phone.webp" width="22%" alt="All products on a phone" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/arabic-laptop.webp" width="74%" alt="The shop in Arabic on a laptop" />
+  <img src="docs/screenshots/arabic-phone.webp" width="22%" alt="The shop in Arabic on a phone" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/staff-laptop.webp" width="74%" alt="The staff dashboard on a laptop" />
+  <img src="docs/screenshots/staff-phone.webp" width="22%" alt="The staff dashboard on a phone" />
+</p>
+
 ## Orders, stock and payments
 Several things can happen to one order at the same moment: the customer's page, the Whish callback, the cron job and staff. Each step is claimed with a conditional update, so it happens once (`src/lib/order-lifecycle.ts`). `tests/orders.test.ts` runs those races on a real PostgreSQL:
 ```bash
